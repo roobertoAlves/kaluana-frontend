@@ -18,6 +18,8 @@ export type RootStackParamList = {
   Reminders: { preset?: string } | undefined
   CheckIn: undefined
   Contacts: undefined
+  Appointments: undefined
+  Appointment: { id: string }
   Report: undefined
   AccessLog: undefined
   EditProfile: undefined

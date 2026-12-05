@@ -51,6 +51,7 @@ export type LinkRelationship = 'FAMILY' | 'HEALTH_PROFESSIONAL' | 'OTHER'
 export interface LinkPermissions extends AccessSettings {
   relationship: LinkRelationship
   tasks: boolean
+  appointments: boolean
 }
 
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH'
@@ -99,4 +100,26 @@ export interface DayPlan {
   blocks: DayPlanBlock[]
   unscheduled: { taskId: string; title: string; minutes: number }[]
   changes: PlanChange[]
+}
+
+export type ItemOrigin = 'USER' | 'AGENT' | 'AI'
+
+export interface AppointmentItem {
+  id: string
+  text: string
+  origin: ItemOrigin
+  done: boolean
+}
+
+export interface Appointment {
+  id: string
+  title: string
+  professionalName: string | null
+  location: string | null
+  /** ISO 8601 com fuso. */
+  scheduledAt: string
+  itemsTotal: number
+  itemsDone: number
+  items: AppointmentItem[]
+  agendaText: string | null
 }
