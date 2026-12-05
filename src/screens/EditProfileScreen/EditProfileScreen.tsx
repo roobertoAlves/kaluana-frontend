@@ -9,14 +9,20 @@ import { Field, SmallButton, formStyles } from '../../components/ui/forms'
 import { Icon } from '../../components/ui/Icons'
 import type { IconName } from '../../components/ui/Icons'
 import { useAuth } from '../../context/AuthContext'
+import { pickAvatar } from '../../services/avatarPicker'
+import { removeAvatar, uploadAvatar } from '../../services/profileApi'
+import { errorMessage } from '../../services/http'
+import type { PhotoSource } from '../../features/profile/avatarPhoto'
 import { AVATAR_COLORS, useProfile } from '../../hooks/useProfile'
 import { colors, fonts, radius, spacing } from '../../styles/tokens'
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditProfile'>
 
 export function EditProfileScreen({ navigation }: Props) {
-  const { user } = useAuth()
-  const { value: profile, update, loaded, error } = useProfile()
+  const { user, accessToken } = useAuth()
+  const { value: profile, update, replace, loaded, error } = useProfile()
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [nickname, setNickname] = useState('')
   const [color, setColor] = useState<string>(AVATAR_COLORS[0])
@@ -30,16 +36,50 @@ export function EditProfileScreen({ navigation }: Props) {
     setColor(profile.avatarColor)
   }
 
+  async function changePhoto(source: PhotoSource) {
+    if (!accessToken || photoBusy) return
+    setPhotoError(null)
+    setPhotoBusy(true)
+    try {
+      const picked = await pickAvatar(source)
+      if (picked.kind === 'denied') setPhotoError(picked.message)
+      else if (picked.kind === 'photo') await replace({ ...profile, avatarUrl: (await uploadAvatar(accessToken, picked.uri)).avatarUrl })
+    } catch (e) {
+      setPhotoError(errorMessage(e, 'Não foi possível enviar a foto. Tente de novo.'))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  async function dropPhoto() {
+    if (!accessToken || photoBusy) return
+    setPhotoError(null)
+    setPhotoBusy(true)
+    try {
+      await replace({ ...profile, avatarUrl: (await removeAvatar(accessToken)).avatarUrl })
+    } catch (e) {
+      setPhotoError(errorMessage(e, 'Não foi possível remover a foto.'))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
   async function save() {
     const displayName = name.trim() || user?.name || ''
     if (await update({ ...profile, displayName, nickname: nickname.trim(), avatarColor: color })) navigation.goBack()
   }
 
   return (
-    <Screen label="KALUANA · PERFIL" title="Editar perfil" onBack={() => navigation.goBack()} error={error}>
+    <Screen label="KALUANA · PERFIL" title="Editar perfil" onBack={() => navigation.goBack()} error={photoError ?? error}>
       <View style={{ alignItems: 'center', marginBottom: spacing[4] }}>
-        <Avatar name={name || user?.name || ''} color={color} size={104} />
-        <SmallButton label="ALTERAR FOTO (EM BREVE)" onPress={() => Alert.alert('Em breve', 'A troca de foto ainda não está disponível. Por enquanto, escolha uma cor.')} />
+        <Avatar name={name || user?.name || ''} color={color} photoUrl={profile.avatarUrl} size={104} />
+        {accessToken ? (
+          <>
+            <SmallButton label={photoBusy ? 'ENVIANDO…' : 'TIRAR FOTO'} onPress={() => void changePhoto('camera')} />
+            <SmallButton label="ESCOLHER DA GALERIA" onPress={() => void changePhoto('library')} />
+            {profile.avatarUrl ? <SmallButton label="REMOVER FOTO" danger onPress={() => void dropPhoto()} /> : null}
+          </>
+        ) : null}
       </View>
 
       <Text style={styles.fieldLabel}>COR DO AVATAR</Text>

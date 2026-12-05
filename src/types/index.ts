@@ -9,6 +9,8 @@ export interface AuthenticatedUser {
   role: UserRole
   nickname?: string | null
   avatarColor?: string | null
+  /** Caminho relativo da foto (com versão); null quando não há foto. */
+  avatarUrl?: string | null
   
   emailVerified?: boolean
 }

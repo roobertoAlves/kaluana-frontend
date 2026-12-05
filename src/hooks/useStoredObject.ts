@@ -63,9 +63,19 @@ export function useStoredObject<T>(name: string, initial: T, remote?: ObjectRemo
     [queryClient, key, userId, name, accessToken],
   )
 
+  /** Troca o valor no cache e no aparelho sem chamar o servidor (ex.: resposta de um upload). */
+  const replace = useCallback(
+    async (next: T) => {
+      queryClient.setQueryData<Snapshot<T>>(key, { value: next, offline: null })
+      await writeJson(userId, name, next)
+    },
+    [queryClient, key, userId, name],
+  )
+
   return {
     value: query.data?.value ?? initial,
     update,
+    replace,
     loaded: !query.isPending,
     error: mutationError ?? (dismissed ? null : (query.data?.offline ?? null)),
     clearError: () => {

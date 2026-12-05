@@ -2,6 +2,7 @@ export interface LocalProfile {
   nickname: string
   displayName: string
   avatarColor: string
+  avatarUrl: string | null
   language: 'pt-BR'
   theme: 'light'
 }
@@ -12,6 +13,7 @@ export const DEFAULT_PROFILE: LocalProfile = {
   nickname: '',
   displayName: '',
   avatarColor: AVATAR_COLORS[0],
+  avatarUrl: null,
   language: 'pt-BR',
   theme: 'light',
 }
