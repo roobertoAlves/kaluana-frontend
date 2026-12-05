@@ -23,9 +23,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Report'>
 
 const PERIODS = [{ value: 7, label: '7 dias' }, { value: 30, label: '30 dias' }, { value: 90, label: '90 dias' }]
 
-export function ReportScreen({ navigation }: Props) {
+export function ReportScreen({ navigation, route }: Props) {
   const { user } = useAuth()
-  return user?.role === 'RESPONSIBLE' ? <LinkedReport onBack={() => navigation.goBack()} /> : <OwnReport onBack={() => navigation.goBack()} />
+  return user?.role === 'RESPONSIBLE' ? <LinkedReport onBack={() => navigation.goBack()} initialPerson={route.params?.personId} /> : <OwnReport onBack={() => navigation.goBack()} />
 }
 
 function OwnReport({ onBack }: { onBack: () => void }) {
@@ -96,10 +96,10 @@ function OwnReport({ onBack }: { onBack: () => void }) {
   )
 }
 
-function LinkedReport({ onBack }: { onBack: () => void }) {
+function LinkedReport({ onBack, initialPerson }: { onBack: () => void; initialPerson?: string }) {
   const { accessToken } = useAuth()
   const [links, setLinks] = useState<LinkedUser[] | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(initialPerson ?? null)
   const [days, setDays] = useState(30)
   const [report, setReport] = useState<ReportSummary | null>(null)
   const [error, setError] = useState<string | null>(null)

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { RootStackParamList } from '../../navigation/types'
 import type { CheckIn, Reminder } from '../../types/domain'
 import { BottomMenu } from '../../components/ui/BottomMenu'
+import { DependentsPanel } from '../../components/DependentsPanel'
+import { NextAppointmentCard } from '../../components/NextAppointmentCard'
 import { ArrowButton } from '../../components/ui/ArrowButton'
 import { Icon } from '../../components/ui/Icons'
 import type { IconName } from '../../components/ui/Icons'
@@ -88,6 +90,7 @@ export function HomeScreen({ navigation }: Props) {
               <View style={{ marginTop: spacing[5] }}>
                 <ArrowButton label="Ver relatório" onPress={() => navigation.navigate('Report')} />
               </View>
+              <DependentsPanel onOpenReport={(personId) => navigation.navigate('Report', { personId })} />
             </>
           ) : (
             <>
@@ -106,6 +109,8 @@ export function HomeScreen({ navigation }: Props) {
                 </View>
                 <Icon name="chevron" size={20} color={colors.sand} />
               </Pressable>
+
+              <NextAppointmentCard />
 
               {activeSession && (
                 <Pressable

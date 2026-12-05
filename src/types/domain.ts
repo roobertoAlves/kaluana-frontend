@@ -123,3 +123,52 @@ export interface Appointment {
   items: AppointmentItem[]
   agendaText: string | null
 }
+
+export type Profession = 'PSICOLOGO' | 'PSIQUIATRA' | 'OUTRO'
+
+export interface PatientItem {
+  patientId: string
+  name: string
+  avatarUrl: string | null
+  /** Menor de 12 anos sem consentimento do responsável legal: nenhum dado aparece. */
+  blocked: boolean
+  permissions: LinkPermissions | null
+  lastCheckInDay: string | null
+  daysWithoutCheckIn: number | null
+  agendaItems: number | null
+  nextAppointment: string | null
+}
+
+export interface PatientPage {
+  items: PatientItem[]
+  page: number
+  size: number
+  total: number
+}
+
+export interface PatientSummary {
+  patientName: string
+  from: string
+  to: string
+  disclaimer: string
+  checkIns: { count: number } | null
+  tasks: { completed: number; open: number; postponed: number } | null
+  usage: {
+    focusDone: number
+    focusCanceled: number
+    relax: number
+    sleep: number
+    guideSessions: number
+    dayReviews: number
+    remindersActive: number
+  } | null
+}
+
+export interface Dependent {
+  id: string
+  name: string
+  avatarUrl: string | null
+  blocked: boolean
+  permissions: LinkPermissions
+  today: { checkInLevel: number | null; tasksDone: number | null; tasksOpen: number | null; focusSessions: number | null } | null
+}
