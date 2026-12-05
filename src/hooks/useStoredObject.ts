@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../services/http'
 import { readJson, writeJson } from '../services/storage'
@@ -8,54 +9,68 @@ export interface ObjectRemote<T> {
   save: (token: string, value: T) => Promise<T>
 }
 
+interface Snapshot<T> {
+  value: T
+  /** Mensagem quando o servidor falhou e o valor veio do cache do aparelho. */
+  offline: string | null
+}
+
+/**
+ * Objeto único por usuário (perfil, preferências), guardado no cache do React Query.
+ * Todas as telas que usam o mesmo `name` compartilham a mesma cópia: editar em uma atualiza as outras.
+ */
 export function useStoredObject<T>(name: string, initial: T, remote?: ObjectRemote<T>) {
   const { user, accessToken } = useAuth()
   const userId = user?.id ?? 'anon'
-  const api = remote && accessToken ? { remote, token: accessToken } : null
-  const [value, setValue] = useState<T>(initial)
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const synced = Boolean(remote && accessToken)
+  const key = useMemo(() => ['object', userId, name, synced] as const, [userId, name, synced])
+  const [mutationError, setMutationError] = useState<string | null>(null)
+  const [dismissed, setDismissed] = useState(false)
 
-  useEffect(() => {
-    let alive = true
-    ;(async () => {
+  const query = useQuery<Snapshot<T>>({
+    queryKey: key,
+    queryFn: async () => {
       const cached = await readJson<T>(userId, name, initial)
-      if (!alive) return
-      setValue(cached)
-      if (api) {
-        try {
-          const fresh = await api.remote.load(api.token)
-          if (!alive) return
-          setValue(fresh)
-          await writeJson(userId, name, fresh)
-        } catch (e) {
-          if (alive) setError(errorMessage(e, 'Sem conexão. Mostrando os últimos dados salvos.'))
-        }
+      if (!remote || !accessToken) return { value: cached, offline: null }
+      try {
+        const fresh = await remote.load(accessToken)
+        await writeJson(userId, name, fresh)
+        return { value: fresh, offline: null }
+      } catch (e) {
+        return { value: cached, offline: errorMessage(e, 'Sem conexão. Mostrando os últimos dados salvos.') }
       }
-      if (alive) setLoaded(true)
-    })()
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, name, accessToken])
+    },
+  })
 
   const update = useCallback(
     async (next: T): Promise<boolean> => {
+      const previous = queryClient.getQueryData<Snapshot<T>>(key)
+      queryClient.setQueryData<Snapshot<T>>(key, { value: next, offline: null })
       try {
-        const saved = api ? await api.remote.save(api.token, next) : next
-        setValue(saved)
-        setError(null)
+        const saved = remote && accessToken ? await remote.save(accessToken, next) : next
+        queryClient.setQueryData<Snapshot<T>>(key, { value: saved, offline: null })
         await writeJson(userId, name, saved)
+        setMutationError(null)
         return true
       } catch (e) {
-        setError(errorMessage(e))
+        if (previous) queryClient.setQueryData<Snapshot<T>>(key, previous)
+        setMutationError(errorMessage(e))
         return false
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [userId, name, accessToken],
+    [queryClient, key, userId, name, accessToken],
   )
 
-  return { value, update, loaded, error, clearError: () => setError(null) }
+  return {
+    value: query.data?.value ?? initial,
+    update,
+    loaded: !query.isPending,
+    error: mutationError ?? (dismissed ? null : (query.data?.offline ?? null)),
+    clearError: () => {
+      setMutationError(null)
+      setDismissed(true)
+    },
+  }
 }

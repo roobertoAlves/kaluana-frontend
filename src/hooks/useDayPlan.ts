@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AccessibilityInfo, AppState } from 'react-native'
 import type { DayPlan, PlanChange, Task } from '../types/domain'
 import { useAuth } from '../context/AuthContext'
@@ -25,7 +26,24 @@ export function useDayPlan(tasks: { items: Task[]; loading: boolean }, energy: n
   const cacheName = `day-plan:${day}`
   const prefs = useStoredObject<PlanPrefs>('day-plan-prefs', { autoReplan: true })
 
-  const [plan, setPlan] = useState<DayPlan | null>(null)
+  const queryClient = useQueryClient()
+  const planKey = ['day-plan', userId, day, Boolean(accessToken)] as const
+  const planQuery = useQuery<DayPlan | null>({
+    queryKey: planKey,
+    queryFn: async () => {
+      const cached = await readJson<DayPlan | null>(userId, cacheName, null)
+      if (!accessToken) return cached
+      try {
+        const saved = await fetchSavedPlan(accessToken, day)
+        const next = saved ?? cached
+        await writeJson(userId, cacheName, next)
+        return next
+      } catch {
+        return cached
+      }
+    },
+  })
+  const plan = planQuery.data ?? null
   const [changes, setChanges] = useState<PlanChange[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,28 +52,11 @@ export function useDayPlan(tasks: { items: Task[]; loading: boolean }, energy: n
 
   const keep = useCallback(
     async (next: DayPlan | null) => {
-      setPlan(next)
+      queryClient.setQueryData(['day-plan', userId, day, Boolean(accessToken)], next)
       await writeJson(userId, cacheName, next)
     },
-    [userId, cacheName],
+    [queryClient, userId, day, accessToken, cacheName],
   )
-
-  useEffect(() => {
-    let alive = true
-    ;(async () => {
-      const cached = await readJson<DayPlan | null>(userId, cacheName, null)
-      if (!alive) return
-      setPlan(cached)
-      if (!accessToken) return
-      try {
-        const saved = await fetchSavedPlan(accessToken, day)
-        if (alive) await keep(saved ?? cached)
-      } catch {}
-    })()
-    return () => {
-      alive = false
-    }
-  }, [userId, accessToken, day, cacheName, keep])
 
   async function build(start: string, end: string, assistant: boolean) {
     if (start >= end) {
