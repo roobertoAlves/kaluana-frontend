@@ -45,7 +45,7 @@ export function ProfileScreen({ navigation }: Props) {
           </View>
 
           <View style={styles.hero}>
-            <Avatar name={name} color={profile.avatarColor} size={104} onEdit={() => navigation.navigate('EditProfile')} />
+            <Avatar name={name} color={profile.avatarColor} photoUrl={profile.avatarUrl} size={104} onEdit={() => navigation.navigate('EditProfile')} />
             <Text accessibilityRole="header" style={styles.name}>{name}</Text>
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{isPrimary ? 'USUÁRIO PRINCIPAL' : 'RESPONSÁVEL'}</Text>

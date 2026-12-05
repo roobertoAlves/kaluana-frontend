@@ -35,6 +35,7 @@ export function setSessionRefresher(fn: SessionRefresher | null) {
 
 const FALLBACK_MESSAGES: Record<number, string> = {
   400: 'Confira os dados informados e tente novamente.',
+  413: 'O arquivo é grande demais.',
   401: 'E-mail ou senha inválidos.',
   403: 'Você não tem permissão para acessar este recurso.',
   404: 'Código de sincronização não encontrado.',
@@ -73,6 +74,22 @@ export async function apiRequest<TResponse>(path: string, { method = 'GET', body
       retryOn401,
     } as RetryConfig)
     return (response.status === 204 ? undefined : response.data) as TResponse
+  } catch (e) {
+    throw toApiError(e)
+  }
+}
+
+/** Envio de arquivo (multipart). Mesma renovação de sessão e mesmas mensagens de erro das outras chamadas. */
+export async function apiUpload<TResponse>(path: string, form: FormData, token: string): Promise<TResponse> {
+  try {
+    const response = await api.request<TResponse>({
+      url: path,
+      method: 'POST',
+      data: form,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    } as RetryConfig)
+    return response.data
   } catch (e) {
     throw toApiError(e)
   }

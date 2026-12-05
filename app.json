@@ -35,6 +35,13 @@
           "color": "#1F3556"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Kaluanã usa suas fotos só para você escolher a foto do seu perfil.",
+          "cameraPermission": "O Kaluanã usa a câmera só para você tirar a foto do seu perfil."
+        }
+      ],
       "expo-dev-client"
     ]
   }
