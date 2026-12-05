@@ -39,6 +39,12 @@ export function TaskRow(props: TaskRowProps) {
     await props.onAddStep(text)
   }
 
+  async function acceptAll() {
+    const list = suggestions ?? []
+    setSuggestions(null)
+    for (const text of list.slice(0, MAX_STEPS - task.steps.length)) await props.onAddStep(text)
+  }
+
   async function suggest() {
     setSuggesting(true)
     setSuggestions(await props.onSuggestSteps())
@@ -112,17 +118,21 @@ export function TaskRow(props: TaskRowProps) {
           {props.assistantEnabled && !task.done && (
             <View style={styles.assistant}>
               {!suggestions ? (
-                <SmallButton label={suggesting ? 'Pensando nas etapas...' : 'Sugerir microetapas com o assistente'} onPress={suggest} />
+                <SmallButton label={suggesting ? 'Montando o checklist...' : 'Montar checklist com IA'} onPress={suggest} />
               ) : (
                 <>
-                  <Text style={styles.assistantLabel}>Sugestões (toque para adicionar)</Text>
+                  <Text style={styles.assistantLabel}>Sugestão da IA. Nada é salvo até você aceitar.</Text>
                   {suggestions.map((s) => (
-                    <PressableScale key={s} onPress={() => addStep(s).then(() => setSuggestions((cur) => cur?.filter((x) => x !== s) ?? null))} style={styles.suggestion} accessibilityRole="button" accessibilityLabel={`Adicionar ${s}`}>
-                      <Icon name="plus" size={16} color={colors.ink} />
-                      <Text style={styles.stepText}>{s}</Text>
-                    </PressableScale>
+                    <View key={s} style={styles.suggestion}>
+                      <PressableScale onPress={() => addStep(s).then(() => setSuggestions((cur) => cur?.filter((x) => x !== s) ?? null))} style={styles.suggestionMain} accessibilityRole="button" accessibilityLabel={`Aceitar ${s}`}>
+                        <Icon name="plus" size={16} color={colors.ink} />
+                        <Text style={styles.stepText}>{s}</Text>
+                      </PressableScale>
+                      <SmallButton label="Editar" onPress={() => { setNewStep(s); setSuggestions((cur) => cur?.filter((x) => x !== s) ?? null) }} />
+                    </View>
                   ))}
-                  <SmallButton label="Fechar sugestões" onPress={() => setSuggestions(null)} />
+                  <SmallButton label="Aceitar todas" onPress={() => void acceptAll()} />
+                  <SmallButton label="Descartar" onPress={() => setSuggestions(null)} />
                 </>
               )}
             </View>
@@ -165,6 +175,7 @@ const styles = StyleSheet.create({
   assistant: { marginTop: spacing[1], gap: spacing[2] },
   assistantLabel: { fontFamily: fonts.displayMedium, fontSize: 12, color: colors.textSecondary },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 44, paddingHorizontal: spacing[3], borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.sand },
+  suggestionMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 44 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], marginTop: spacing[2] },
   secondaryActions: { flexDirection: 'row', gap: spacing[4] },
   open: { fontFamily: fonts.bodyItalic, fontSize: 13, color: colors.textSecondary, marginTop: 2 },

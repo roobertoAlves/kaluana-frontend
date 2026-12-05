@@ -11,7 +11,7 @@ import { Sheet } from '../../components/ui/pickers/Sheet'
 import { useAuth } from '../../context/AuthContext'
 import { useTasks } from '../../hooks/useTasks'
 import { useAssistantStatus } from '../../hooks/useAssistantStatus'
-import { parseTaskPhrase, suggestSteps } from '../../services/assistantApi'
+import { parseTaskPhrase, taskChecklist } from '../../services/assistantApi'
 import { errorMessage } from '../../services/http'
 import { newId, todayKey } from '../../services/storage'
 import { GROUP_TITLE, doneConfirmation, focusSteps, groupTasks } from '../../features/tasks/taskModel'
@@ -112,9 +112,9 @@ export function TasksScreen({ navigation }: Props) {
     if (!accessToken) return null
     try {
       setLocalError(null)
-      return (await suggestSteps(accessToken, task.id)).steps
+      return (await taskChecklist(accessToken, task.id)).steps
     } catch (e) {
-      setLocalError(errorMessage(e, 'O assistente não respondeu agora.'))
+      setLocalError(errorMessage(e, 'O assistente não respondeu agora. Você pode montar as etapas à mão.'))
       return null
     }
   }

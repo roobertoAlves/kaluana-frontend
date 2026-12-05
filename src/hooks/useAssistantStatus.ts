@@ -1,24 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
 import { fetchAssistantStatus } from '../services/assistantApi'
-import type { AssistantStatus } from '../services/assistantApi'
 
-const OFF: AssistantStatus = { enabled: false, model: null }
+export interface AssistantAvailability {
+  /** Pode chamar a IA: o servidor tem provedor e a pessoa consentiu. */
+  enabled: boolean
+  serverEnabled: boolean
+  consented: boolean
+  model: string | null
+}
 
-export function useAssistantStatus(): AssistantStatus {
-  const { accessToken } = useAuth()
-  const [status, setStatus] = useState<AssistantStatus>(OFF)
+const OFF: AssistantAvailability = { enabled: false, serverEnabled: false, consented: false, model: null }
 
-  useEffect(() => {
-    if (!accessToken) return
-    let alive = true
-    fetchAssistantStatus(accessToken)
-      .then((s) => alive && setStatus(s))
-      .catch(() => alive && setStatus(OFF))
-    return () => {
-      alive = false
-    }
-  }, [accessToken])
+export const assistantStatusKey = (userId: string | undefined) => ['assistant-status', userId] as const
 
-  return accessToken ? status : OFF
+export function useAssistantStatus(): AssistantAvailability {
+  const { user, accessToken } = useAuth()
+  const { data } = useQuery({
+    queryKey: assistantStatusKey(user?.id),
+    queryFn: () => fetchAssistantStatus(accessToken ?? ''),
+    enabled: Boolean(accessToken),
+    retry: false,
+  })
+  if (!accessToken || !data) return OFF
+  return { enabled: data.enabled && data.consented, serverEnabled: data.enabled, consented: data.consented, model: data.model }
 }

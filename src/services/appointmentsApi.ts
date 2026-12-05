@@ -35,3 +35,6 @@ export const removeItem = (token: string, id: string, itemId: string) =>
 
 export const createAgreements = (token: string, id: string, agreements: { text: string; dueDate?: string | null }[]) =>
   apiRequest<Task[]>(`/api/appointments/${id}/agreements`, { method: 'POST', token, body: { agreements } })
+
+export const shareAgenda = (token: string, id: string, text: string) =>
+  apiRequest<Appointment>(`/api/appointments/${id}/agenda`, { method: 'PUT', token, body: { text } })
