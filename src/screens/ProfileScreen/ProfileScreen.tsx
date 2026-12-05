@@ -29,6 +29,7 @@ export function ProfileScreen({ navigation }: Props) {
     { icon: 'user', label: 'Personalizar perfil', go: () => navigation.navigate('EditProfile') },
     ...(isPrimary ? [{ icon: 'shield' as IconName, label: 'Quem pode ver meus dados', go: () => navigation.navigate('Settings') }] : []),
     { icon: 'bell', label: 'Lembretes', value: `${active} ativo${active === 1 ? '' : 's'}`, go: () => navigation.navigate('Reminders') },
+    ...(isPrimary ? [{ icon: 'calendar' as IconName, label: 'Consultas', go: () => navigation.navigate('Appointments') }] : []),
     { icon: 'people', label: 'Contatos de confiança', go: () => navigation.navigate('Contacts') },
     { icon: 'doc', label: 'Relatório', go: () => navigation.navigate('Report') },
   ]

@@ -15,12 +15,13 @@ export const PERMISSION_ROWS: { key: PermissionKey; label: string; hint?: string
   { key: 'checkins', label: 'Check-ins' },
   { key: 'usage', label: 'Indicadores de uso' },
   { key: 'tasks', label: 'Tarefas concluídas' },
+  { key: 'appointments', label: 'Consultas', hint: 'Data, local e itens do caderno da consulta.' },
   { key: 'reports', label: 'Relatórios e PDF', hint: 'Sem isto, a pessoa não vê nada do que está acima.' },
 ]
 
 const RELATIONSHIPS = (Object.keys(RELATIONSHIP_LABEL) as LinkRelationship[]).map((value) => ({ value, label: RELATIONSHIP_LABEL[value] }))
 
-const NOTHING: LinkPermissions = { relationship: 'OTHER', events: false, checkins: false, usage: false, tasks: false, reports: false }
+const NOTHING: LinkPermissions = { relationship: 'OTHER', events: false, checkins: false, usage: false, tasks: false, appointments: false, reports: false }
 
 interface Props {
   token: string

@@ -146,3 +146,22 @@ export async function getInitialTap(): Promise<NotificationTap | null> {
     return null
   }
 }
+
+const appointmentId = (id: string) => `appointment:${id}`
+
+export async function cancelAppointmentAlert(id: string): Promise<void> {
+  await cancel([appointmentId(id)])
+}
+
+/** Aviso local único, na hora indicada. Sem permissão ou hora passada, não agenda. */
+export async function scheduleAppointmentAlert(id: string, title: string, at: Date | null): Promise<void> {
+  await cancelAppointmentAlert(id)
+  if (!at) return
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: appointmentId(id),
+      content: { title: 'Consulta daqui a pouco', body: `${title} começa em 1 hora. Confira o que levar.`, data: { kind: 'appointment', appointmentId: id } },
+      trigger: triggerFor({ frequency: 'ONCE' } as Reminder, at),
+    })
+  } catch {}
+}
