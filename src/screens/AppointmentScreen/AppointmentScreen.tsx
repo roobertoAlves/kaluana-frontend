@@ -8,7 +8,9 @@ import { Screen } from '../../components/ui/Screen'
 import { ArrowButton } from '../../components/ui/ArrowButton'
 import { Card, Field, SmallButton, formStyles } from '../../components/ui/forms'
 import { useAuth } from '../../context/AuthContext'
-import { addItem, createAgreements, getAppointment, removeItem, setItemDone } from '../../services/appointmentsApi'
+import { addItem, createAgreements, getAppointment, removeItem, setItemDone, shareAgenda } from '../../services/appointmentsApi'
+import { appointmentAgenda } from '../../services/assistantApi'
+import { useAssistantStatus } from '../../hooks/useAssistantStatus'
 import { errorMessage } from '../../services/http'
 import { MAX_ITEM_LENGTH, whenLabel } from '../../features/appointments/appointmentModel'
 
@@ -23,6 +25,8 @@ export function AppointmentScreen({ navigation, route }: Props) {
   const [agreement, setAgreement] = useState('')
   const [agreements, setAgreements] = useState<string[]>([])
   const [message, setMessage] = useState<string | null>(null)
+  const assistant = useAssistantStatus()
+  const [agendaDraft, setAgendaDraft] = useState<string | null>(null)
 
   const query = useQuery<Appointment>({ queryKey: key, queryFn: () => getAppointment(accessToken ?? '', id), enabled: Boolean(accessToken) })
   const appointment = query.data
@@ -77,6 +81,26 @@ export function AppointmentScreen({ navigation, route }: Props) {
     onError: failure,
   })
 
+  const generate = useMutation({
+    mutationFn: () => appointmentAgenda(accessToken ?? '', id, true),
+    onSuccess: (r) => {
+      setAgendaDraft(r.text)
+      setMessage(null)
+    },
+    onError: () => setMessage('O assistente não respondeu agora. Você pode escrever a pauta à mão.'),
+  })
+
+  const share = useMutation({
+    mutationFn: (text: string) => shareAgenda(accessToken ?? '', id, text),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Appointment>(key, (old) => (old ? { ...old, agendaText: saved.agendaText } : old))
+      setAgendaDraft(null)
+      setMessage('Pauta compartilhada com quem acompanha você e liberou consultas.')
+      void refreshList()
+    },
+    onError: failure,
+  })
+
   function addAgreement() {
     const value = agreement.trim()
     if (!value) return
@@ -118,6 +142,22 @@ export function AppointmentScreen({ navigation, route }: Props) {
       ))}
       <Field label="+ ANOTAR" value={text} onChangeText={setText} maxLength={MAX_ITEM_LENGTH} placeholder="Ex.: perguntar sobre o sono" returnKeyType="done" onSubmitEditing={() => text.trim() && add.mutate(text)} />
       <ArrowButton label="Anotar" variant="secondary" onPress={() => text.trim() && add.mutate(text)} />
+
+      <Text style={formStyles.sectionTitle}>PAUTA</Text>
+      {agendaDraft === null ? (
+        <>
+          <Text style={formStyles.muted}>{appointment?.agendaText ? appointment.agendaText : 'Nenhuma pauta compartilhada.'}</Text>
+          {assistant.enabled && <ArrowButton label={generate.isPending ? 'Montando…' : 'Gerar pauta com IA'} variant="secondary" loading={generate.isPending} onPress={() => generate.mutate()} />}
+          <SmallButton label="Escrever pauta" onPress={() => setAgendaDraft(appointment?.agendaText ?? items.map((i) => `- ${i.text}`).join('\n'))} />
+        </>
+      ) : (
+        <>
+          <Text style={formStyles.muted}>Revise e edite. Nada é compartilhado até você tocar em Compartilhar.</Text>
+          <Field label="PAUTA" value={agendaDraft} onChangeText={setAgendaDraft} multiline maxLength={2000} style={{ minHeight: 120, textAlignVertical: 'top' }} />
+          <ArrowButton label="Compartilhar pauta" onPress={() => share.mutate(agendaDraft)} />
+          <SmallButton label="Descartar" onPress={() => setAgendaDraft(null)} />
+        </>
+      )}
 
       <Text style={formStyles.sectionTitle}>DEPOIS DA CONSULTA: COMBINADOS</Text>
       <Text style={formStyles.muted}>Cada combinado vira uma tarefa ligada a esta consulta.</Text>

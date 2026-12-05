@@ -7,7 +7,7 @@ import { ArrowButton } from '../../components/ui/ArrowButton'
 import { Card, SmallButton, formStyles } from '../../components/ui/forms'
 import { useAuth } from '../../context/AuthContext'
 import { useAssistantStatus } from '../../hooks/useAssistantStatus'
-import { rankGuideOptions } from '../../services/assistantApi'
+import { guideSupport, newSessionId, rankGuideOptions } from '../../services/assistantApi'
 import { recordGuideSession } from '../../services/guideApi'
 import {
   abandonGuide,
@@ -48,6 +48,10 @@ export function GuideScreen({ navigation }: Props) {
     order: number[]
   } | null>(null)
   const saved = useRef(false)
+  const sessionId = useRef(newSessionId())
+  const [support, setSupport] = useState<{ stepId: string; message: string } | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [supportError, setSupportError] = useState<string | null>(null)
 
   const step = run ? currentStep(GUIDE, run) : null
   const finished = run?.status === 'COMPLETED' || run?.status === 'ABANDONED'
@@ -91,9 +95,27 @@ export function GuideScreen({ navigation }: Props) {
     recordGuideSession(accessToken, summary).catch(() => undefined)
   }, [run, accessToken])
 
+  async function askForHelp() {
+    if (!step || !accessToken) return
+    setAsking(true)
+    setSupportError(null)
+    try {
+      const r = await guideSupport(accessToken, sessionId.current, { question: step.text, options: step.options.map((o) => o.label) })
+      setSupport({ stepId: step.id, message: r.message })
+      setOrder({ stepId: step.id, order: r.order })
+    } catch {
+      setSupportError('O assistente não respondeu agora. O guia segue igual, sem ele.')
+    } finally {
+      setAsking(false)
+    }
+  }
+
   function begin() {
     const t = clock()
     saved.current = false
+    sessionId.current = newSessionId()
+    setSupport(null)
+    setSupportError(null)
     setOrder(null)
     setNow(t)
     setRun(startGuide(GUIDE, t))
@@ -135,6 +157,12 @@ export function GuideScreen({ navigation }: Props) {
             </Text>
           )}
           {assistantOrdered && <Text style={styles.note}>Ordem sugerida pelo assistente</Text>}
+          {support?.stepId === step.id && <Text style={[formStyles.muted, styles.gap]}>{support.message}</Text>}
+          {supportError && (
+            <Text accessibilityRole="alert" style={[formStyles.muted, styles.gap]}>
+              {supportError}
+            </Text>
+          )}
         </Card>
       )}
 
@@ -152,6 +180,9 @@ export function GuideScreen({ navigation }: Props) {
               <Text style={styles.optionText}>{o.label}</Text>
             </Pressable>
           ))}
+          {assistant.enabled && run.status === 'IN_PROGRESS' && (
+            <SmallButton label={asking ? 'Pensando…' : 'Pedir ajuda'} onPress={() => void askForHelp()} />
+          )}
           <View style={formStyles.row}>
             {run.status === 'IN_PROGRESS' ? (
               <SmallButton label="Pausar" onPress={() => setRun(pauseGuide(run, clock()))} />

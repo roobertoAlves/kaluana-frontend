@@ -22,6 +22,7 @@ export type RootStackParamList = {
   CheckIn: undefined
   Contacts: undefined
   Appointments: undefined
+  AiConsent: undefined
   Appointment: { id: string }
   Report: { personId?: string } | undefined
   AccessLog: undefined

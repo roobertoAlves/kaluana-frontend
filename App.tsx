@@ -42,6 +42,7 @@ import { ProfessionalRegisterScreen } from './src/screens/ProfessionalRegisterSc
 import { PatientsScreen } from './src/screens/PatientsScreen/PatientsScreen'
 import { PatientScreen } from './src/screens/PatientScreen/PatientScreen'
 import { useAuth } from './src/context/AuthContext'
+import { AiConsentScreen } from './src/screens/AiConsentScreen/AiConsentScreen'
 import { ContactsScreen } from './src/screens/ContactsScreen/ContactsScreen'
 import { AppointmentsScreen } from './src/screens/AppointmentsScreen/AppointmentsScreen'
 import { AppointmentScreen } from './src/screens/AppointmentScreen/AppointmentScreen'
@@ -150,6 +151,7 @@ export default function App() {
               <Stack.Screen name="Reminders" component={RemindersScreen} />
               <Stack.Screen name="CheckIn" component={CheckInScreen} />
               <Stack.Screen name="Contacts" component={ContactsScreen} />
+              <Stack.Screen name="AiConsent" component={AiConsentScreen} />
               <Stack.Screen name="Appointments" component={AppointmentsScreen} />
               <Stack.Screen name="Appointment" component={AppointmentScreen} />
               <Stack.Screen name="Report" component={ReportScreen} />
