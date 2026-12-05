@@ -16,10 +16,11 @@ const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.
 export function SleepScreen({ navigation, route }: Props) {
   useKeepAwake()
   const insets = useSafeAreaInsets()
-  const { sound, minutes } = route.params
+  const { sound, minutes, volume: baseVolume, second } = route.params
   const session = useAmbientSession('SLEEP', sound, minutes)
-  const volume = sleepVolume(session.elapsedMs, session.totalMs)
-  useAmbientSound(sound, !session.finished, volume)
+  const volume = sleepVolume(session.elapsedMs, session.totalMs, baseVolume)
+  const secondVolume = second ? sleepVolume(session.elapsedMs, session.totalMs, second.volume) : undefined
+  useAmbientSound(sound, !session.finished, volume, second && secondVolume !== undefined ? { sound: second.sound, volume: secondVolume } : null)
 
   return (
     <View style={[styles.root, { paddingTop: spacing[5] + insets.top, paddingBottom: spacing[6] + insets.bottom }]}>
@@ -39,7 +40,7 @@ export function SleepScreen({ navigation, route }: Props) {
         <Text style={styles.text}>
           {session.finished
             ? 'O som parou. Durma bem.'
-            : `${soundLabel(sound)} · o volume baixa aos poucos e o som para daqui a ${remainingLabel(session.remainingMs)}.`}
+            : `${soundLabel(sound)}${second ? ` + ${soundLabel(second.sound)}` : ''} · o volume baixa aos poucos e o som para daqui a ${remainingLabel(session.remainingMs)}.`}
         </Text>
         {!session.finished && <Text style={styles.small}>A tela fica ligada e escura até o som parar.</Text>}
       </View>

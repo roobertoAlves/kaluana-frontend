@@ -27,7 +27,7 @@
     "plugins": [
       "expo-video",
       "expo-font",
-      "expo-audio",
+      ["expo-audio", { "enableBackgroundPlayback": true }],
       "expo-asset",
       [
         "expo-notifications",
