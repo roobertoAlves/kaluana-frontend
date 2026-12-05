@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { RootStackParamList } from '../../navigation/types'
 import type { CheckIn, Reminder } from '../../types/domain'
 import { BottomMenu } from '../../components/ui/BottomMenu'
+import { AgentSuggestions } from '../../components/AgentSuggestions'
 import { DependentsPanel } from '../../components/DependentsPanel'
 import { NextAppointmentCard } from '../../components/NextAppointmentCard'
 import { ArrowButton } from '../../components/ui/ArrowButton'
@@ -109,6 +110,8 @@ export function HomeScreen({ navigation }: Props) {
                 </View>
                 <Icon name="chevron" size={20} color={colors.sand} />
               </Pressable>
+
+              <AgentSuggestions />
 
               <NextAppointmentCard />
 
