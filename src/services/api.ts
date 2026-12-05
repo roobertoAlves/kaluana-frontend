@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   LoginPayload,
   RegisterPrimaryPayload,
+  RegisterProfessionalPayload,
   RegisterResponsiblePayload,
   RegisterResponse,
   ValidateCodePayload,
@@ -28,6 +29,10 @@ function registerResponsible(payload: RegisterResponsiblePayload) {
   return apiRequest<RegisterResponse>('/api/auth/register/responsible', { method: 'POST', body: payload })
 }
 
+function registerProfessional(payload: RegisterProfessionalPayload) {
+  return apiRequest<RegisterResponse>('/api/auth/register/professional', { method: 'POST', body: payload })
+}
+
 function refreshSession(refreshToken: string) {
   return apiRequest<AuthResponse>('/api/auth/refresh', { method: 'POST', body: { refreshToken }, retryOn401: false })
 }
@@ -45,4 +50,4 @@ function generateCode(token: string) {
   return apiRequest<GenerateCodeResponse>('/api/pairing/generate-code', { method: 'POST', token })
 }
 
-export { login, registerPrimary, registerResponsible, validateCode, generateCode, refreshSession, logout, resendConfirmation }
+export { login, registerPrimary, registerResponsible, registerProfessional, validateCode, generateCode, refreshSession, logout, resendConfirmation }

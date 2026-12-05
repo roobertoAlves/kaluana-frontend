@@ -10,6 +10,9 @@ export type RootStackParamList = {
   CheckEmail: { email: string }
   PrimaryRegister: undefined
   ResponsibleRegister: undefined
+  ProfessionalRegister: undefined
+  Patients: undefined
+  Patient: { patientId: string; name: string }
   LoginSuccess: undefined
   Home: undefined
   Profile: undefined
@@ -20,7 +23,7 @@ export type RootStackParamList = {
   Contacts: undefined
   Appointments: undefined
   Appointment: { id: string }
-  Report: undefined
+  Report: { personId?: string } | undefined
   AccessLog: undefined
   EditProfile: undefined
   Tasks: undefined

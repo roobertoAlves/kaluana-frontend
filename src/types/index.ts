@@ -1,6 +1,6 @@
 import type { LinkPermissions } from './domain'
 
-export type UserRole = 'PRIMARY' | 'RESPONSIBLE'
+export type UserRole = 'PRIMARY' | 'RESPONSIBLE' | 'PROFESSIONAL'
 
 export interface AuthenticatedUser {
   id: string
@@ -61,6 +61,15 @@ export interface ValidateCodeResponse {
 export interface GenerateCodeResponse {
   code: string
   expiresAt: string
+}
+
+export interface RegisterProfessionalPayload {
+  name: string
+  email: string
+  password: string
+  profession: 'PSICOLOGO' | 'PSIQUIATRA' | 'OUTRO'
+  councilNumber: string
+  councilUf: string
 }
 
 export interface RegisterResponsiblePayload {

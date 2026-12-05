@@ -38,6 +38,10 @@ import { SettingsScreen } from './src/screens/SettingsScreen/SettingsScreen'
 import { EventLogScreen } from './src/screens/EventLogScreen/EventLogScreen'
 import { RemindersScreen } from './src/screens/RemindersScreen/RemindersScreen'
 import { CheckInScreen } from './src/screens/CheckInScreen/CheckInScreen'
+import { ProfessionalRegisterScreen } from './src/screens/ProfessionalRegisterScreen/ProfessionalRegisterScreen'
+import { PatientsScreen } from './src/screens/PatientsScreen/PatientsScreen'
+import { PatientScreen } from './src/screens/PatientScreen/PatientScreen'
+import { useAuth } from './src/context/AuthContext'
 import { ContactsScreen } from './src/screens/ContactsScreen/ContactsScreen'
 import { AppointmentsScreen } from './src/screens/AppointmentsScreen/AppointmentsScreen'
 import { AppointmentScreen } from './src/screens/AppointmentScreen/AppointmentScreen'
@@ -73,6 +77,11 @@ function openFromTap(t: NotificationTap) {
 
 function goToLogin() {
   if (navRef.isReady()) navRef.reset({ index: 0, routes: [{ name: 'Login' }] })
+}
+
+function RoleHome(props: React.ComponentProps<typeof HomeScreen>) {
+  const { user } = useAuth()
+  return user?.role === 'PROFESSIONAL' ? <PatientsScreen {...(props as unknown as React.ComponentProps<typeof PatientsScreen>)} /> : <HomeScreen {...props} />
 }
 
 export default function App() {
@@ -131,8 +140,10 @@ export default function App() {
               <Stack.Screen name="CheckEmail" component={CheckEmailScreen} />
               <Stack.Screen name="PrimaryRegister" component={PrimaryRegisterScreen} />
               <Stack.Screen name="ResponsibleRegister" component={ResponsibleRegisterScreen} />
+              <Stack.Screen name="ProfessionalRegister" component={ProfessionalRegisterScreen} />
+              <Stack.Screen name="Patient" component={PatientScreen} />
               <Stack.Screen name="LoginSuccess" component={LoginSuccessScreen} />
-              <Stack.Screen name="Home" component={HomeScreen} />
+              <Stack.Screen name="Home" component={RoleHome} />
               <Stack.Screen name="Profile" component={ProfileScreen} />
               <Stack.Screen name="Settings" component={SettingsScreen} />
               <Stack.Screen name="EventLog" component={EventLogScreen} />

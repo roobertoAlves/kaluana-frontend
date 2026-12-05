@@ -35,6 +35,13 @@ export function ProfileSelectionScreen({ navigation }: Props) {
       color: colors.darkWedge,
       onPress: () => navigation.navigate('ResponsibleRegister'),
     },
+    {
+      number: '04',
+      title: 'Profissional',
+      description: 'acompanho pacientes como profissional de saúde',
+      color: colors.ink,
+      onPress: () => navigation.navigate('ProfessionalRegister'),
+    },
   ]
 
   return (
