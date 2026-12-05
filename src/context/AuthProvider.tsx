@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { AuthResponse, AuthenticatedUser } from '../types'
 import { AuthContext } from './AuthContext'
@@ -12,6 +13,7 @@ export function AuthProvider({ children, onExpired }: { children: ReactNode; onE
   const refreshToken = useRef<string | null>(null)
   const inFlight = useRef<Promise<string | null> | null>(null)
   const expiredRef = useRef(onExpired)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     expiredRef.current = onExpired
@@ -35,6 +37,7 @@ export function AuthProvider({ children, onExpired }: { children: ReactNode; onE
         refreshToken.current = null
         setUser(null)
         setAccessToken(null)
+        queryClient.clear()
         expiredRef.current?.()
         return null
       }
@@ -47,7 +50,7 @@ export function AuthProvider({ children, onExpired }: { children: ReactNode; onE
       return inFlight.current
     })
     return () => setSessionRefresher(null)
-  }, [])
+  }, [queryClient])
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -64,9 +67,10 @@ export function AuthProvider({ children, onExpired }: { children: ReactNode; onE
         if (current) void logout(current).catch(() => {})
         setUser(null)
         setAccessToken(null)
+        queryClient.clear()
       },
     }),
-    [user, accessToken],
+    [user, accessToken, queryClient],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
