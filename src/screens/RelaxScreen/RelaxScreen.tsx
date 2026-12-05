@@ -16,10 +16,10 @@ const SIZE = 240
 
 
 export function RelaxScreen({ navigation, route }: Props) {
-  const { sound, minutes } = route.params
+  const { sound, minutes, volume, second } = route.params
   const session = useAmbientSession('RELAX', sound, minutes)
   const playing = !session.finished
-  useAmbientSound(sound, playing)
+  useAmbientSound(sound, playing, volume, second)
 
   const reduced = useReducedMotion()
   const [scale] = useState(() => new Animated.Value(0.7))
@@ -56,7 +56,7 @@ export function RelaxScreen({ navigation, route }: Props) {
             </View>
             <Text style={styles.hint}>Inspire por 4 segundos e solte o ar por 6.</Text>
             <Text style={styles.time}>
-              {soundLabel(sound)} · {remainingLabel(session.remainingMs)} restantes
+              {soundLabel(sound)}{second ? ` + ${soundLabel(second.sound)}` : ''} · {remainingLabel(session.remainingMs)} restantes
             </Text>
           </>
         )}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../../navigation/types'
 import { Screen } from '../../components/ui/Screen'
@@ -9,7 +9,7 @@ import { FadeIn } from '../../components/motion/FadeIn'
 import { PressableScale } from '../../components/motion/PressableScale'
 import { Icon } from '../../components/ui/Icons'
 import type { IconName } from '../../components/ui/Icons'
-import { MODE_MINUTES, SOUNDS, suggestSound } from '../../features/sounds/soundscape'
+import { MODE_MINUTES, SOUNDS, stepVolume, suggestSound } from '../../features/sounds/soundscape'
 import type { Soundscape } from '../../features/sounds/soundscape'
 import { colors, fonts, radius, spacing } from '../../styles/tokens'
 
@@ -36,6 +36,9 @@ export function SoundsScreen({ navigation }: Props) {
   const [mode, setMode] = useState<Mode>('RELAX')
   const [sound, setSound] = useState<Soundscape>(suggestion.sound)
   const [minutes, setMinutes] = useState(MINUTES.RELAX[1])
+  const [volume, setVolume] = useState(0.6)
+  const [second, setSecond] = useState<Soundscape | null>(null)
+  const [secondVolume, setSecondVolume] = useState(0.4)
 
   function changeMode(next: Mode) {
     setMode(next)
@@ -44,7 +47,10 @@ export function SoundsScreen({ navigation }: Props) {
 
   function start() {
     if (mode === 'FOCUS') navigation.navigate('TimerPlan', { preset: { task: 'Foco', minutes, sound } })
-    else navigation.navigate(mode === 'RELAX' ? 'Relax' : 'Sleep', { sound, minutes })
+    else {
+      const mix = second && second !== sound ? { sound: second, volume: secondVolume } : undefined
+      navigation.navigate(mode === 'RELAX' ? 'Relax' : 'Sleep', { sound, minutes, volume, second: mix })
+    }
   }
 
   const suggested = SOUNDS.find((s) => s.value === suggestion.sound)
@@ -69,7 +75,7 @@ export function SoundsScreen({ navigation }: Props) {
         })}
       </View>
       <Text style={[formStyles.muted, styles.hint]}>
-        {HINT[mode]} Sugestão para agora ({suggestion.period}): {suggested?.label}. Tudo é gerado no aparelho, sem internet.
+        {HINT[mode]} Sugestão para agora ({suggestion.period}): {suggested?.label}. Os sons ficam no aparelho e tocam sem internet.
       </Text>
 
       <Text style={formStyles.sectionTitle}>PAISAGENS SONORAS</Text>
@@ -94,13 +100,52 @@ export function SoundsScreen({ navigation }: Props) {
         })}
       </View>
 
+      {mode !== 'FOCUS' && (
+        <>
+          <Text style={formStyles.sectionTitle}>MISTURA (OPCIONAL)</Text>
+          <VolumeRow label={`Volume: ${SOUNDS.find((s) => s.value === sound)?.label}`} value={volume} onChange={setVolume} />
+          <ChipGroup
+            label="SEGUNDO SOM"
+            options={[{ value: 'NONE', label: 'Nenhum' }, ...SOUNDS.filter((s) => s.value !== sound).map((s) => ({ value: s.value as string, label: s.label }))]}
+            value={second && second !== sound ? second : 'NONE'}
+            onChange={(v) => setSecond(v === 'NONE' ? null : (v as Soundscape))}
+          />
+          {second && second !== sound && (
+            <VolumeRow label={`Volume: ${SOUNDS.find((s) => s.value === second)?.label}`} value={secondVolume} onChange={setSecondVolume} />
+          )}
+        </>
+      )}
+
       <ChipGroup label="QUANTO TEMPO" options={MINUTES[mode].map((m) => ({ value: m, label: `${m} min` }))} value={minutes} onChange={setMinutes} />
       <ArrowButton label={START_LABEL[mode]} onPress={start} />
     </Screen>
   )
 }
 
+function VolumeRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const percent = Math.round(value * 100)
+  return (
+    <View style={styles.volumeRow} accessible accessibilityRole="adjustable" accessibilityLabel={`${label}, ${percent}%`}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => onChange(stepVolume(value, e.nativeEvent.actionName === 'increment' ? 1 : -1))}>
+      <Text style={styles.volumeLabel}>{label}</Text>
+      <Pressable onPress={() => onChange(stepVolume(value, -1))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Diminuir volume" style={styles.volumeButton}>
+        <Text style={styles.volumeButtonText}>−</Text>
+      </Pressable>
+      <Text style={styles.volumeValue}>{percent}%</Text>
+      <Pressable onPress={() => onChange(stepVolume(value, 1))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Aumentar volume" style={styles.volumeButton}>
+        <Text style={styles.volumeButtonText}>+</Text>
+      </Pressable>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  volumeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 48, marginBottom: spacing[3] },
+  volumeLabel: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  volumeButton: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSurface },
+  volumeButtonText: { fontFamily: fonts.bodyBold, fontSize: 22, color: colors.ink },
+  volumeValue: { width: 52, textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
   tabs: { flexDirection: 'row', gap: spacing[1], padding: spacing[1], borderRadius: radius.lg, backgroundColor: colors.bgMuted },
   tabBox: { flex: 1 },
   tab: { minHeight: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

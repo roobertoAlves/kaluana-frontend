@@ -60,3 +60,36 @@ export function remainingLabel(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+
+/** Duração do fade ao começar e ao parar um som. */
+export const FADE_MS = 10_000
+export const MAX_LAYERS = 2
+export const MIN_LAYER_VOLUME = 0.1
+
+export interface MixLayer {
+  sound: Soundscape
+  volume: number
+}
+
+/** Curva suave (smoothstep): sobe de 0 a 1 sem salto no começo nem no fim, para não estalar. */
+export function fadeGain(elapsedMs: number, fadeMs: number = FADE_MS): number {
+  if (fadeMs <= 0) return 1
+  const x = Math.min(1, Math.max(0, elapsedMs / fadeMs))
+  return x * x * (3 - 2 * x)
+}
+
+export const fadeOutGain = (elapsedMs: number, fadeMs: number = FADE_MS) => 1 - fadeGain(elapsedMs, fadeMs)
+
+/** Volume em passos de 10%, entre 10% e 100%. */
+export function stepVolume(current: number, deltaSteps: number): number {
+  const next = Math.round(current * 10) / 10 + deltaSteps / 10
+  return Math.min(1, Math.max(MIN_LAYER_VOLUME, Math.round(next * 10) / 10))
+}
+
+/** Até 2 sons; o segundo precisa ser diferente do primeiro. */
+export function mixLayers(first: Soundscape, firstVolume: number, second: MixLayer | null | undefined): MixLayer[] {
+  const layers: MixLayer[] = [{ sound: first, volume: firstVolume }]
+  if (second && second.sound !== first) layers.push(second)
+  return layers.slice(0, MAX_LAYERS)
+}

@@ -36,7 +36,7 @@ export type RootStackParamList = {
   Sounds: undefined
   Guide: undefined
   DayReview: undefined
-  Relax: { sound: Soundscape; minutes: number }
-  Sleep: { sound: Soundscape; minutes: number }
+  Relax: { sound: Soundscape; minutes: number; volume?: number; second?: { sound: Soundscape; volume: number } }
+  Sleep: { sound: Soundscape; minutes: number; volume?: number; second?: { sound: Soundscape; volume: number } }
   ReminderAlert: { title: string; reminderId?: string }
 }
